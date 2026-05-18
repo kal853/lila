@@ -323,13 +323,16 @@ final class TournamentApi(
                 tour.teamBattle.fold(proceedWithTeam(none)): battle =>
                   if prevPlayer.isDefined && tour.imminentStart then fuccess(JoinResult.Ok)
                   else
-                    data.team match
-                      case None if prevPlayer.isDefined => proceedWithTeam(none) // re-join ongoing
-                      case Some(team) if battle.teams.contains(team) =>
-                        getMyTeamIds(me.lightMe).flatMap: myTeams =>
+                    getMyTeamIds(me.lightMe).flatMap: myTeams =>
+                      data.team match
+                        case None if prevPlayer.isDefined =>
+                          prevPlayer.flatMap(_.team).filter(myTeams.has) match
+                            case Some(team) => proceedWithTeam(team.some)
+                            case None       => fuccess(JoinResult.MissingTeam)
+                        case Some(team) if battle.teams.contains(team) =>
                           if myTeams.has(team) then proceedWithTeam(team.some)
                           else fuccess(JoinResult.MissingTeam)
-                      case _ => fuccess(JoinResult.MissingTeam)
+                        case _ => fuccess(JoinResult.MissingTeam)
           else fuccess(JoinResult.WrongEntryCode)
         .addEffect: result =>
           if result.ok then
