@@ -439,11 +439,13 @@ final class Clas(env: Env, authC: Auth) extends LilaController(env):
     Secure(_.Teacher) { _ ?=> me ?=>
       WithClass(id): clas =>
         WithStudent(clas, username): s =>
-          for
-            _ <- env.security.store.closeAllSessionsOf(s.user.id)
-            password <- env.clas.api.student.resetPassword(s.student)
-          yield Redirect(routes.Clas.studentShow(clas.id, s.user.username))
-            .flashing("password" -> password.value)
+          if s.student.managed then
+            for
+              _ <- env.security.store.closeAllSessionsOf(s.user.id)
+              password <- env.clas.api.student.resetPassword(s.student)
+            yield Redirect(routes.Clas.studentShow(clas.id, s.user.username))
+              .flashing("password" -> password.value)
+          else Redirect(routes.Clas.studentShow(clas.id, s.user.username))
     }
 
   def studentRelease(id: ClasId, username: UserStr) = Secure(_.Teacher) { ctx ?=> me ?=>
